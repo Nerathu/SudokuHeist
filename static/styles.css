@@ -71,6 +71,11 @@ body.puzzle-mode {
   margin-bottom: 0.75rem;
 }
 
+/* Platz für den ☰-Knopf der Raspi-Navigation (nav.js, oben links), wenn die App bis an den Rand geht */
+@media (max-width: 640px) {
+  .topbar { padding-left: 52px; }
+}
+
 .brand {
   display: flex;
   gap: 0.5rem;
