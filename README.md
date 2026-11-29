@@ -10,28 +10,24 @@ Fülle Gitter, stapel Tricks, plündere Tresore. Läuft in Docker auf dem Raspbe
 |---------|--------|
 | MVP | spielbar (Map → Antes → Shop → Boss) |
 | Tests | pytest, 13 Tests |
-| Deploy | Docker Compose + Nginx, **`/sudokuheist/`** auf Port **9877** (`.env`) |
+| Deploy | Docker Compose auf raspi5, über rx_caddy unter **`/sudokuheist/`** (nur Heimnetz), `./deploy.sh` |
 | Review | **offen** — siehe unten |
 
 ## Quick Start
 
+Lokal entwickeln:
+
 ```bash
-git clone git@github.com:Nerathu/SudokuHeist.git
-cd SudokuHeist
-cp .env.example .env   # optional: HOST_PORT anpassen
-docker compose up -d --build
+bin/dev.sh          # http://127.0.0.1:8787/sudokuheist/
 ```
 
-Dann im Browser (PC oder Handy im gleichen WLAN):
+Auf den Raspi bringen (wie aufgaben/essen/kopf/serien, User `cursor`):
 
+```bash
+./deploy.sh         # rsync nach cursor@raspi5:sudokuheist, Build, Start, Health-Check
 ```
-http://localhost:9877/sudokuheist/
-http://<raspi-ip>:9877/sudokuheist/
-```
 
-Health-Check: `http://localhost:9877/sudokuheist/health`
-
-> Standard-Port ist **9877** (`.env` → `HOST_PORT`). Port 80 und 8787 sind auf dem Raspi oft schon belegt.
+Im Heimnetz: `http://raspi5/sudokuheist/` (rx_caddy). Health-Check: `/sudokuheist/health`.
 
 ## Spielprinzip
 
@@ -130,77 +126,18 @@ Basis-Pfad: **`/sudokuheist`** (über Env `BASE_PATH` änderbar). Alle Endpunkte
 | `shop` | Schwarzmarkt |
 | `run_over` / `run_won` | Run beendet |
 
-## Raspberry Pi 5 — Deploy via Git
+## Raspi
 
-Repo: **https://github.com/Nerathu/SudokuHeist**
-
-### Erstinstallation (einmalig auf dem Raspi)
-
-SSH-Key für GitHub auf dem Raspi hinterlegen, dann:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Nerathu/SudokuHeist/main/bin/setup-raspi.sh | bash
-```
-
-Oder manuell:
-
-```bash
-git clone git@github.com:Nerathu/SudokuHeist.git ~/sudokuheist
-cd ~/sudokuheist
-bash bin/setup-raspi.sh
-```
-
-Das Script installiert Docker (falls nötig), klont das Repo nach `~/sudokuheist`, startet die Container und richtet **systemd** (`sudokuheist.service`) für Autostart ein.
-
-Spiel im LAN: **`http://<raspi-ip>:9877/sudokuheist/`**
-
-Port ändern: in `~/sudokuheist/.env` → `HOST_PORT=9880`, dann `bash bin/deploy.sh`
-
-Nach Deploy prüfen: `bash bin/status.sh`
-
-### Updates (nach jedem `git push` vom Dev-PC)
-
-Auf dem Raspi:
-
-```bash
-cd ~/sudokuheist
-bash bin/deploy.sh
-```
-
-Workflow:
-
-1. Lokal entwickeln → `git commit` → `git push`
-2. Auf dem Raspi: `bash bin/deploy.sh` (pull + rebuild)
-3. GitHub Actions laufen pytest bei jedem Push
-
-### Optionen (Env)
-
-| Variable | Default | Bedeutung |
-|----------|---------|-----------|
-| `HOST_PORT` | `9877` | Host-Port in `.env` (Docker → Nginx) |
-| `INSTALL_DIR` | `~/sudokuheist` | Installationspfad |
-| `REPO_URL` | `git@github.com:Nerathu/SudokuHeist.git` | Git-Remote |
-| `BRANCH` | `main` | Branch |
-
-## Raspi-Hinweise
-
-- Erreichbar unter **`http://<raspi-ip>:9877/sudokuheist/`** (Port in `.env`)
-- Daten liegen im Volume `sudokuheist_data` (SQLite)
-- Image basiert auf `python:3.12-slim` — ARM64-tauglich
-- Kein Internet nötig nach dem Build (keine CDN-Fonts)
-
-### Anderen Port nutzen
-
-```bash
-echo 'HOST_PORT=9090' >> ~/sudokuheist/.env
-cd ~/sudokuheist && bash bin/deploy.sh
-```
+- Container `sudokuheist` im Netz `roman_xray_roman_xray`, **kein Port nach außen**. rx_caddy leitet `/sudokuheist/` weiter.
+- Läuft als User 10005, read-only, ohne Capabilities, 192 MB Limit, Healthcheck auf `/sudokuheist/health`.
+- Daten im Volume `sudokuheist_sudokuheist_data` (SQLite).
+- Update: `./deploy.sh` vom PC.
 
 ## Stack
 
 - FastAPI + SQLite
 - Vanilla JS (mobile-first)
-- Docker Compose (App + Nginx)
+- Docker Compose (nur App, Caddy davor)
 
 ## Offenes Review
 
