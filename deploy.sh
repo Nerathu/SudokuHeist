@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Sudoku Heist auf raspi5 aktualisieren (User cursor darf docker). Daten liegen im Volume sudokuheist_data.
 set -euo pipefail
+# Nur committeten Stand deployen, sonst geht halbfertiger Code einer parallelen Claude-Session mit (Notfall: DEPLOY_DIRTY=1 ./…)
+[ -n "${DEPLOY_DIRTY:-}" ] || [ -z "$(git -C "$(dirname "$0")" status --porcelain)" ] || { git -C "$(dirname "$0")" status --short; echo "❌ Nicht committete Änderungen – erst committen (oder DEPLOY_DIRTY=1)"; exit 1; }
 cd "$(dirname "$0")"
 SSH="ssh -i $HOME/.ssh/cursor_raspi_ed25519"
 ZIEL=cursor@raspi5
