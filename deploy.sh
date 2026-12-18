@@ -5,7 +5,7 @@ set -euo pipefail
 [ -n "${DEPLOY_DIRTY:-}" ] || [ -z "$(git -C "$(dirname "$0")" status --porcelain)" ] || { git -C "$(dirname "$0")" status --short; echo "❌ Nicht committete Änderungen – erst committen (oder DEPLOY_DIRTY=1)"; exit 1; }
 cd "$(dirname "$0")"
 SSH="ssh -i $HOME/.ssh/cursor_raspi_ed25519"
-ZIEL=cursor@raspi5
+ZIEL="${ZIEL:-cursor@$(getent hosts raspi5 >/dev/null && echo raspi5 || echo raspi5.local)}"  # raspi5 löst nicht auf → raspi5.local; von Hand: ZIEL=… ./deploy.sh
 rsync -a --delete -e "$SSH" --exclude .git --exclude .venv --exclude data --exclude __pycache__ \
   --exclude tests --exclude .pytest_cache --exclude '*.db' --exclude .env ./ $ZIEL:sudokuheist/
 $SSH $ZIEL 'set -e
