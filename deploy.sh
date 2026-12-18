@@ -15,3 +15,5 @@ docker run --rm -v sudokuheist_sudokuheist_data:/data alpine:3.22 chown -R 10005
 docker compose up -d --build --remove-orphans
 sleep 4
 docker exec sudokuheist python -c "import urllib.request; print(urllib.request.urlopen(\"http://127.0.0.1:8000/sudokuheist/health\").read().decode())" && echo " <- sudokuheist läuft"'
+# Deploy-Stempel ins Journal → Loki → Markierung in Grafana „Logs“ (Roman_XRay, ADR-019)
+$SSH $ZIEL "logger -t deploy 'app=sudokuheist commit=$(git rev-parse --short HEAD)'"
