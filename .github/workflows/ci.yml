@@ -55,6 +55,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      issues: write   # Zuweisen und Kommentieren zählt bei GitHub als Issue
     steps:
       - id: meta
         continue-on-error: true   # klappt das nicht, sagt der nächste Schritt Bescheid
