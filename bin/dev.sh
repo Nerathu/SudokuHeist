@@ -8,7 +8,7 @@ export BASE_PATH="${BASE_PATH:-/sudokuheist}"
 
 if [[ ! -d .venv ]]; then
   python3 -m venv .venv
-  .venv/bin/pip install -q -r requirements.txt
+  .venv/bin/pip install -q -r requirements-dev.txt
 fi
 
 HOST="${HOST:-0.0.0.0}"

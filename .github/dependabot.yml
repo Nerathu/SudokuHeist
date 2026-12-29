@@ -1,0 +1,26 @@
+# Dependabot: schaut montags nach neuen Versionen und öffnet dafür PRs. Mergen bleibt Handarbeit.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    groups:
+      python-pakete:        # alle Python-Updates in einem PR statt vielen
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 2
+    ignore:
+      # Python-Sprung (3.13 -> 3.14) bewusst für alle Haus-Apps gleichzeitig
+      - dependency-name: python
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

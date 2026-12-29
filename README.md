@@ -81,7 +81,7 @@ Alternativ manuell:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 export DB_PATH=/tmp/sudokuheist.db
 export BASE_PATH=/sudokuheist
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8787

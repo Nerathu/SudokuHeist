@@ -5,9 +5,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"   # montags: bekannte Lücken in den Abhängigkeiten prüfen
+  workflow_dispatch:
 
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +21,27 @@ jobs:
           python-version: "3.13"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: pytest
         run: pytest -q
+
+  luecken:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: pip-audit (jede requirements-Datei einzeln, neue kommen von allein dazu, ohne reine Test-Pakete)
+        run: |
+          pip install pip-audit
+          dateien=$(git ls-files '*requirements*.txt' ':!*requirements-dev.txt')
+          [ -n "$dateien" ] || { echo "Keine requirements-Datei gefunden"; exit 1; }
+          rot=0
+          for f in $dateien; do
+            echo "== $f"
+            pip-audit -r "$f" || rot=1
+          done
+          exit $rot
