@@ -45,3 +45,42 @@ jobs:
             pip-audit -r "$f" || rot=1
           done
           exit $rot
+
+  # Dependabot-PRs: kleine Python-Updates mit grünen Tests übernimmt GitHub selbst (live gehen sie beim nächsten Deploy).
+  # Alles andere bekommt Roman zugewiesen, dann kommt eine Mail. Hier wird bewusst kein Code aus dem PR ausgecheckt (Schreibrechte).
+  dependabot:
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        continue-on-error: true   # klappt das nicht, sagt der nächste Schritt Bescheid
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98   # v3.1.0
+      - name: Übernehmen oder Roman Bescheid geben
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ needs.test.result }}
+          ART: ${{ steps.meta.outputs.package-ecosystem }}
+          SPRUNG: ${{ steps.meta.outputs.update-type }}
+          PR: ${{ github.event.pull_request.number }}
+          STAND: ${{ github.event.pull_request.head.sha }}
+        run: |
+          grund=""
+          [ "$ART" = pip ] || grund="kein Python-Paket ($ART), das prüfen die Tests nicht mit"
+          case "$SPRUNG" in
+            *semver-minor|*semver-patch) ;;
+            *semver-major) grund="großer Versionssprung, erst das Changelog lesen" ;;
+            *) grund="unklar, was für ein Update das ist" ;;
+          esac
+          [ "$TESTS" = success ] || grund="die Tests sind rot"
+          if [ -z "$grund" ]; then
+            gh pr merge "$PR" -R "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$STAND" && exit 0
+            grund="das Übernehmen hat nicht geklappt"
+          fi
+          schon=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR" -q '.assignees | length')
+          [ "$schon" = 0 ] || exit 0   # schon Bescheid gesagt, keine zweite Mail
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f "body=@$GITHUB_REPOSITORY_OWNER Das übernehme ich nicht von allein: $grund. Am einfachsten Claude Code sagen: „schau dir den Dependabot-PR in ${GITHUB_REPOSITORY#*/} an“." --silent
